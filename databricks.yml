@@ -44,3 +44,21 @@ resources:
           notebook_task:
             notebook_path: ./notebooks/04_gold.ipynb
             base_parameters: {branches: with_s0097}
+
+    # Version 2. Reads the silver table, so run false_lift first.
+    pilot_sizes:
+      name: false-lift-pilot-sizes
+      max_concurrent_runs: 1
+      performance_target: STANDARD
+      parameters:
+        - name: window
+          default: test
+      tasks:
+        - task_key: sizes_main
+          notebook_task:
+            notebook_path: ./notebooks/05_pilot_sizes.ipynb
+            base_parameters: {branches: main}
+        - task_key: sizes_with_s0097
+          notebook_task:
+            notebook_path: ./notebooks/05_pilot_sizes.ipynb
+            base_parameters: {branches: with_s0097}

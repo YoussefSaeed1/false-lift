@@ -4,6 +4,7 @@ Uses the functions and the summary code from the notebooks, so there is one copy
 of the logic. The start and end of the steps, which need Spark, are done with DuckDB.
 
     python run_local.py --sales data/sales.csv --stores data/store_cities.csv
+    python run_local.py --version 2 --sales data/sales.csv --stores data/store_cities.csv
 """
 import argparse
 import hashlib
@@ -14,6 +15,8 @@ import duckdb
 import numpy as np
 import pandas as pd
 from scipy import stats
+
+import pilot_sizes
 
 ROOT = Path(__file__).parent
 SHA256 = "049021871734b9cf2382febd09d0397b667b65e367dab8ccd2874e8165a5384e"
@@ -52,20 +55,24 @@ def branch_weeks(sales, stores, window):
     ).df()
 
 
-def run_pilots(w, m):
-    """Every pilot, method and effect: one row per verdict."""
+def matrix(w):
+    """Eligible branches x weeks, their store types and the week names."""
     Y = w.pivot(index="store_id", columns="week_start", values="revenue").fillna(0)
     Y = Y[(Y > 0).mean(axis=1) >= 0.95].sort_index()
     types = w.drop_duplicates("store_id").set_index("store_id")["storetype_id"].loc[Y.index].to_numpy()
-    weeks = [str(c)[:10] for c in Y.columns]
-    M = Y.to_numpy()
+    return Y.to_numpy(), types, [str(c)[:10] for c in Y.columns]
+
+
+def run_pilots(w, m):
+    """Every pilot, method and effect: one row per verdict."""
+    M, types, weeks = matrix(w)
     rows = [
         (c, i, weeks[t], method, e, float(np.exp(est) - 1), float(np.exp(lo) - 1),
          float(np.exp(hi) - 1), bool(lo > 0), bool(hi < 0))
         for c, i, t, pilot in m["plan_pilots"](M, np.random.default_rng(m["SEED"]))
         for e, method, est, lo, hi in m["run_pilot"](M, types, t, pilot)
     ]
-    print(f"{Y.shape[0]} branches, {Y.shape[1]} weeks, {len(rows):,} verdicts")
+    print(f"{M.shape[0]} branches, {M.shape[1]} weeks, {len(rows):,} verdicts")
     return pd.DataFrame(rows, columns=["choice", "pilot_id", "start_week", "method", "effect",
                                        "estimate", "low", "high", "said_worked", "said_failed"])
 
@@ -98,32 +105,45 @@ def curves(res):
     return out
 
 
+def compare(name, table, keys):
+    """Say if a table is the same as the published one."""
+    published = ROOT / "results" / f"{name}.csv"
+    if published.exists():
+        ref = pd.read_csv(published)
+        cols = ref.columns[keys:]
+        same = ref.iloc[:, :keys].equals(table.iloc[:, :keys]) and np.allclose(ref[cols], table[cols], rtol=0, atol=1e-8)
+        print(f"{name}: {'same as the published results' if same else 'DIFFERENT from the published results'}")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--sales", type=Path, required=True)
     p.add_argument("--stores", type=Path, required=True)
     p.add_argument("--window", choices=WINDOWS, default="test")
+    p.add_argument("--version", type=int, choices=[1, 2], default=1)
     p.add_argument("--out", type=Path, default=ROOT / "local_results")
     a = p.parse_args()
+    if a.version == 2:
+        assert a.window == "practice" or pilot_sizes.RULES_LOCKED, "Lock the rules before using the test period"
 
     with open(a.sales, "rb") as f:
         assert hashlib.file_digest(f, "sha256").hexdigest() == SHA256, "Not the file we tested"
 
-    methods = load_methods()
     w = branch_weeks(a.sales, a.stores, a.window)
     a.out.mkdir(exist_ok=True)
     for tag, part in ((a.window, w[w["store_id"] != "S0097"]), (f"{a.window}_with_s0097", w)):
-        res = run_pilots(part, methods)
-        if tag == "test":
-            curves(res).to_csv(a.out / "test_curves.csv", index=False)
-        gold = summarise(res)
-        gold.to_csv(a.out / f"{tag}_summary.csv", index=False)
-        published = ROOT / "results" / f"{tag}_summary.csv"
-        if published.exists():
-            ref = pd.read_csv(published)
-            cols = ref.columns[2:]
-            same = ref.iloc[:, :2].equals(gold.iloc[:, :2]) and np.allclose(ref[cols], gold[cols], rtol=0, atol=1e-8)
-            print(f"{tag}: {'same as the published results' if same else 'DIFFERENT from the published results'}")
+        if a.version == 1:
+            res = run_pilots(part, load_methods())
+            if tag == "test":
+                curves(res).to_csv(a.out / "test_curves.csv", index=False)
+            name, gold, keys = f"{tag}_summary", summarise(res), 3
+        else:
+            res = pilot_sizes.run_all(*matrix(part))
+            print(f"{len(res):,} verdicts")
+            name, gold, keys = f"v2_{tag}_summary", pilot_sizes.summarise(res), 5
+            pilot_sizes.trust(gold).to_csv(a.out / f"v2_{tag}_trust.csv", index=False)
+        gold.to_csv(a.out / f"{name}.csv", index=False)
+        compare(name, gold, keys)
 
 
 if __name__ == "__main__":
