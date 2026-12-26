@@ -1,0 +1,46 @@
+# Runs False Lift from the raw file to the summary tables.
+bundle:
+  name: false-lift
+
+targets:
+  free:
+    default: true
+    mode: development
+
+resources:
+  jobs:
+    false_lift:
+      name: false-lift
+      max_concurrent_runs: 1
+      performance_target: STANDARD
+      parameters:
+        - name: window
+          default: test
+      tasks:
+        - task_key: ingest
+          notebook_task:
+            notebook_path: ./notebooks/01_ingest.ipynb
+        - task_key: silver
+          depends_on: [{task_key: ingest}]
+          notebook_task:
+            notebook_path: ./notebooks/02_silver.ipynb
+        - task_key: pilots_main
+          depends_on: [{task_key: silver}]
+          notebook_task:
+            notebook_path: ./notebooks/03_pilots.ipynb
+            base_parameters: {branches: main}
+        - task_key: gold_main
+          depends_on: [{task_key: pilots_main}]
+          notebook_task:
+            notebook_path: ./notebooks/04_gold.ipynb
+            base_parameters: {branches: main}
+        - task_key: pilots_with_s0097
+          depends_on: [{task_key: silver}]
+          notebook_task:
+            notebook_path: ./notebooks/03_pilots.ipynb
+            base_parameters: {branches: with_s0097}
+        - task_key: gold_with_s0097
+          depends_on: [{task_key: pilots_with_s0097}]
+          notebook_task:
+            notebook_path: ./notebooks/04_gold.ipynb
+            base_parameters: {branches: with_s0097}

@@ -1,0 +1,5 @@
+.databricks/
+*.csv
+*.zip
+!results/*.csv
+__pycache__/
