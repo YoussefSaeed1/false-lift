@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-RULES_LOCKED = False                    # becomes True only after PROTOCOL_V2.md is tagged
+RULES_LOCKED = True                     # becomes True only after PROTOCOL_V2.md is tagged
 
 PRE, MATCHES, PILOTS, BOOT, SEED = 8, 3, 1000, 2000, 20261227
 SIZES = [5, 10, 20, 40]                 # pilot branches
