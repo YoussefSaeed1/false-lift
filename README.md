@@ -4,8 +4,8 @@
 
 Not on a before/after check alone. We ran thousands of pilots on real store data where nothing was changed.
 
-- **Before/after** still said "it worked" in **32 of 100** pilots of 10 branches. A bigger pilot made it worse: **56 of 100** with 40 branches.
-- **Matched branches** said it in **2 to 4 of 100**, but need a large pilot to find a real lift.
+- **Before/after** still said "it worked" in **28 of 100** pilots of 10 branches. A bigger pilot made it worse: **56 of 100** with 40 branches.
+- **Matched branches** said it in **1 to 4 of 100** when the pilot branches were random, but need a large pilot to find a real lift.
 - **No pilot we tested, up to 40 branches and 12 weeks, was enough to trust a +10% lift.**
 
 ![False lifts by pilot size, for before/after and matched branches](docs/false_lifts_by_size.svg)
