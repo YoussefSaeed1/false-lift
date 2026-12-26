@@ -2,6 +2,8 @@
 
 **The pilot worked in 10 branches. Should we roll it out to all of them?**
 
+**[See the results page](https://youssefsaeed-portfolio.vercel.app/demos/false-lift/)**
+
 Not on a before/after check alone. We ran thousands of pilots on real store data where nothing was changed.
 
 - **Before/after** still said "it worked" in **28 of 100** pilots of 10 branches. A bigger pilot made it worse: **56 of 100** with 40 branches.
