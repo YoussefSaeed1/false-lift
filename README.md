@@ -141,7 +141,7 @@ The job keeps the raw data in bronze tables, clean branch-weeks in silver, and t
 
 - One retailer, one country, 2018 to 2019.
 - With 40 pilot branches, few are left for matching, so the same branch is used several times. That can add false lifts.
-- The largest pilot was 40 of 122 branches. We can't say what a larger one would find.
+- The largest pilot was 40 of the 122 branches used (the data has 144). We can't say what a larger one would find.
 - The added lifts are even and start at once. Real ones vary and build up, so they may be harder to find.
 - The pilots share branches and weeks, so they are not independent.
 - No method adjusts for prices or promotions.
